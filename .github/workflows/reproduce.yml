@@ -1,0 +1,132 @@
+name: reproduce
+
+# Fresh-clone reproduction: clone the pack, verify the COMMITTED manifests
+# before any regeneration, re-run the transaction-admission and queue DoS harness against
+# the pinned postfiatl1v2 checkout, and compare the regenerated
+# DETERMINISTIC outputs and manifests against the saved committed
+# originals. This workflow runs on every push and pull request.
+#
+# Fail-closed order (finding: regenerating manifests before verifying
+# them is self-fulfilling -- drifted outputs simply acquire new matching
+# digests and pass):
+#   1. verify the committed manifests against the committed files;
+#   2. check the committed claim-index pointers and narrative;
+#   3. save the committed deterministic outputs + manifests aside;
+#   4. run the full pipeline (audit self-tests + NETARCH harness
+#      + manifests + mutation tests + narrative re-sync +
+#      claim/narrative checks);
+#   5. compare regenerated DETERMINISTIC outputs/manifests byte-for-byte
+#      against the saved committed originals (any drift fails the run);
+#   6. re-verify the (regenerated) manifests, re-check the narrative
+#      against the REGENERATED outputs (the pipeline re-syncs it
+#      first, so this gate proves the shipped snapshot is
+#      consistent), and run the clean-room proof.
+#
+# Snapshot artifacts (outputs/run_all_console.txt,
+# outputs/clean_reproduce.log, and the sync-managed narrative files)
+# are NOT byte-compared: transcripts are recorded unedited on every
+# run and the narrative is re-synced to each run's outputs by design.
+# They are integrity-pinned by the snapshot manifest
+# (outputs/SNAPSHOT-SHA256SUMS), which is verified against the
+# committed files in step 1 below and is NEVER byte-compared against
+# another run's snapshot manifest. scripts/clean_reproduce.sh checks
+# their structure (RESULT lines present) instead. The deterministic
+# facts live in outputs/results.json, outputs/inventory.txt,
+# outputs/provenance.json, outputs/selftest.log and
+# outputs/audit.log, all of which ARE byte-compared. See MANIFESTS.md.
+#
+# The pinned source (postfiatl1v2 @ bdf79d75) is cloned OUTSIDE the
+# pack (to $GITHUB_WORKSPACE/../postfiatl1v2) and passed via
+# TXQ_SOURCE_DIR: scripts/clean_reproduce.sh copies the pack from
+# `git archive HEAD`, so a .source/ checkout inside the pack would
+# not reach the temp copy. The harness reads the checkout as text
+# and never runs git; it verifies the pin by reading .git/HEAD.
+#
+# NOTE: this file is staged in the pack and added to the repository via
+# the web interface (the API cannot write workflow files); it is not
+# created by automation here.
+
+on:
+  push:
+  pull_request:
+
+env:
+  TXQ_SOURCE_DIR: ${{ github.workspace }}/../postfiatl1v2
+  PIN: bdf79d75df66c4943afe5bf71d52dcb8e1557914
+
+jobs:
+  reproduce:
+    # Pinned to 24.04, not ubuntu-latest: as of 2 Dec 2026 the
+    # ubuntu-latest image is 26.04, for which setup-python has no
+    # CPython 3.12.3 build ("Version 3.12.3 was not found ... for
+    # Ubuntu 26.04", run #14). Ubuntu 24.04 ships CPython 3.12.3 as
+    # its system Python, so the exact pinned version resolves there.
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out the pack (fresh clone)
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          # Pinned exactly: the committed results were produced under
+          # CPython 3.12.3. The harness is stdlib-only and version
+          # insensitive, but the runner is pinned so the recorded
+          # environment does not drift.
+          python-version: "3.12.3"
+
+      - name: Clone the pinned source (outside the pack)
+        run: |
+          git clone --filter=blob:none https://github.com/postfiatorg/postfiatl1v2.git "$TXQ_SOURCE_DIR"
+          git -C "$TXQ_SOURCE_DIR" checkout "$PIN"
+          git -C "$TXQ_SOURCE_DIR" rev-parse HEAD
+
+      - name: Verify committed manifests BEFORE any regeneration
+        run: sh scripts/verify_digests.sh
+
+      - name: Check claim-index pointers resolve (committed snapshot)
+        run: python3 scripts/check_claims.py
+
+      - name: Check committed narrative vs committed outputs
+        run: python3 scripts/check_narrative.py
+
+      - name: Save committed deterministic outputs and manifests
+        run: |
+          mkdir -p /tmp/committed-baseline/outputs
+          cp outputs/results.json outputs/inventory.txt outputs/provenance.json outputs/selftest.log outputs/audit.log /tmp/committed-baseline/outputs/
+          cp SHA256SUMS /tmp/committed-baseline/SHA256SUMS
+          cp outputs/SHA256SUMS /tmp/committed-baseline/outputs/SHA256SUMS
+
+      - name: Run the full pipeline (self-tests + harness + manifests + mutation tests + narrative re-sync + checks)
+        run: bash scripts/run_all.sh
+
+      - name: Check narrative vs REGENERATED outputs (post-pipeline gate)
+        # run_all.sh already runs these as its final step; this
+        # explicit step makes the gate visible and proves the shipped
+        # snapshot is consistent after regeneration, not just before it.
+        run: |
+          python3 scripts/check_claims.py
+          python3 scripts/check_narrative.py
+
+      - name: Compare regenerated deterministic outputs and manifests against committed originals
+        run: |
+          cmp /tmp/committed-baseline/outputs/results.json outputs/results.json
+          cmp /tmp/committed-baseline/outputs/inventory.txt outputs/inventory.txt
+          cmp /tmp/committed-baseline/outputs/provenance.json outputs/provenance.json
+          cmp /tmp/committed-baseline/outputs/selftest.log outputs/selftest.log
+          cmp /tmp/committed-baseline/outputs/audit.log outputs/audit.log
+          cmp /tmp/committed-baseline/SHA256SUMS SHA256SUMS
+          cmp /tmp/committed-baseline/outputs/SHA256SUMS outputs/SHA256SUMS
+
+      - name: Verify all three manifests (regenerated)
+        run: sh scripts/verify_digests.sh
+
+      - name: Mutation tests (broken source must fail the checks)
+        run: python3 scripts/mutation_tests.py
+
+      - name: Clean-room reproduction (fresh copy + .git-present manifest check)
+        run: bash scripts/clean_reproduce.sh
+
+      - name: Show the audit log
+        if: always()
+        run: cat outputs/audit.log
