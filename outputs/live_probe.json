@@ -1,0 +1,70 @@
+{
+  "archive_edge": "https://archive.testnet.postfiat.org/l1v2/rpc",
+  "edge": "https://rpc.testnet.postfiat.org/l1v2/rpc",
+  "edge_reachable": true,
+  "probed_at_utc": "2026-12-05T20:18:43.750261+00:00",
+  "probes": [
+    {
+      "attempts": 1,
+      "body": "{\"ready\":true}",
+      "error": null,
+      "label": "healthz-rpc",
+      "method": "GET",
+      "status": 200,
+      "url": "https://rpc.testnet.postfiat.org/l1v2/healthz"
+    },
+    {
+      "attempts": 2,
+      "body": "{\"ready\":true}",
+      "error": null,
+      "label": "healthz-archive",
+      "method": "GET",
+      "status": 200,
+      "url": "https://archive.testnet.postfiat.org/l1v2/healthz"
+    },
+    {
+      "attempts": 1,
+      "body": "{\"version\":\"postfiat-local-rpc-v1\",\"id\":\"mempool_status\",\"ok\":true,\"result\":{\"pending\":[]},\"error\":null,\"events\":[{\"event_type\":\"mempool_status\",\"subject\":\"0\",\"message\":\"mempool queried\"}]}",
+      "error": null,
+      "label": "mempool_status",
+      "method": "POST",
+      "params": {},
+      "status": 200,
+      "url": "https://rpc.testnet.postfiat.org/l1v2/rpc"
+    },
+    {
+      "attempts": 1,
+      "body": "{\"version\":\"postfiat-local-rpc-v1\",\"id\":\"transfer_fee_quote-empty\",\"ok\":false,\"result\":null,\"error\":{\"code\":\"rpc_protocol_error\",\"message\":\"missing from\"},\"events\":[{\"event_type\":\"rpc_serve\",\"subject\":\"rpc_protocol_error\",\"message\":\"remote rpc request rejected\"}]}",
+      "error": null,
+      "label": "transfer_fee_quote-empty",
+      "method": "POST",
+      "params": {},
+      "status": 200,
+      "url": "https://rpc.testnet.postfiat.org/l1v2/rpc"
+    },
+    {
+      "attempts": 1,
+      "body": "{\"version\":\"postfiat-local-rpc-v1\",\"id\":\"transfer_fee_quote-shape\",\"ok\":false,\"result\":null,\"error\":{\"code\":\"rpc_transfer_fee_quote_failed\",\"message\":\"rpc transfer_fee_quote failed: sender account `rHFd9HgQXaegmSj5oudYEtxspC23xKuJ5z` not found\"},\"events\":[{\"event_type\":\"rpc_serve\",\"subject\":\"rpc_transfer_fee_quote_failed\",\"message\":\"remote rpc request rejected\"}]}",
+      "error": null,
+      "label": "transfer_fee_quote-shape",
+      "method": "POST",
+      "params": {
+        "amount": 1000000,
+        "from": "rHFd9HgQXaegmSj5oudYEtxspC23xKuJ5z",
+        "to": "rHFd9HgQXaegmSj5oudYEtxspC23xKuJ5z"
+      },
+      "status": 200,
+      "url": "https://rpc.testnet.postfiat.org/l1v2/rpc"
+    },
+    {
+      "attempts": 1,
+      "body": "{\"error\":{\"code\":\"method_not_served_by_profile\",\"message\":\"rpc method `mempool_submit_signed_transfer` is not served at this endpoint\"},\"ok\":false}",
+      "error": null,
+      "label": "mempool_submit_signed_transfer-empty",
+      "method": "POST",
+      "params": {},
+      "status": 403,
+      "url": "https://rpc.testnet.postfiat.org/l1v2/rpc"
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+PFTL transaction-admission and queue DoS inventory
+pinned source: postfiatorg/postfiatl1v2 @ bdf79d75
+pin subject: Add the 4 December handoff on the slowdown, 35 validators and the merged compact vote (#508)
+
+Admission caps: 1,024 pending total, 64 per sender (lifecycle_queries.rs:12-13)
+Refusals in order: mempool_full, mempool_sender_in_pending_atomic_swap, mempool_sender_pending_limit (:2422/:2432/:2440)
+Per-sender count spans all eight families (mempool_proposals.rs:1250-1306)
+JSON size cap: 128 KiB at all eight submit sites
+Fee: max(1, ceil(weight/512)) atoms + 10 on account creation; typical transfer 22 atoms (32 to a new account)
+Queue fill cost: 22,528 atoms (0.022528 PFT) at minimum fees
+Fee escalation mechanisms in the tree: 0
+Eviction in the mempool files: 0
+mempool_full hits in the tree: 3; queue_full hits: 1 (private-action queue, not the tx mempool)
+Batch caps: 1 MiB payload, 1,024 transactions (mempool_dag/src/lib.rs:10-11); the byte cap binds first (~90 transfers per block, range 90-91: 110 real signed transfers are ~1.21 MiB compact JSON), so a full 1,024 queue takes ~12 blocks to drain, freeing ~90 slots per block; the freed slots refill for 1,980 atoms per block
+tx_id preimage includes the signature (tx_hashing.rs:1-12); malleability checks in the tree: 1 (a test name)
+fee_replay_execution_tests.rs: 37 tests, exactly one named replay
+RPC submit throttle: 16/peer-IP + 64 total per 60 s sliding window, global checked first, attempt-counting (operator-overridable)
+Rejected-fee claim: code exists; activation height set on the devnet: UNVERIFIED
+Retention (#434): retaining batch, is_tx_committed, prune, reconcile, leader carryover refresh; prune runs on every height change and at finalization
+Open questions resolved: (1) a victim cannot be placed in a swap leg without its signature; (2) enforce_mempool_state_limits covers all eight families; (3) no per-sender reservation or fair-share in batch creation
+Live edge reachable at build time: True; mempool empty: True; submit gated 403: True
+
+checks passed: 184/184 (0 failed, 0 skipped)

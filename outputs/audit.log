@@ -1,0 +1,207 @@
+=== pftl transaction-admission and queue DoS audit ===
+pack: . (relative path; absolute paths are never printed)
+python: 3.12.3
+
+CHECK pin/head PASS — pinned HEAD is bdf79d75 — HEAD bdf79d75df66c4943afe5bf71d52dcb8e1557914
+CHECK pin/source-files PASS — all harness source files exist — 21/21 present
+CHECK pin/blob-lines:mempool_proposals.rs PASS — crates/node/src/mempool_proposals.rs has 6123 lines at the pin — counted 6123
+CHECK pin/blob-lines:lifecycle_queries.rs PASS — crates/node/src/lifecycle_queries.rs has 5678 lines at the pin — counted 5678
+CHECK pin/blob-lines:lib.rs PASS — crates/mempool_dag/src/lib.rs has 1781 lines at the pin — counted 1781
+CHECK pin/blob-lines:entrypoints.rs PASS — crates/execution/src/entrypoints.rs has 2614 lines at the pin — counted 2614
+CHECK pin/blob-lines:fees_offer_planning.rs PASS — crates/execution/src/fees_offer_planning.rs has 1244 lines at the pin — counted 1244
+CHECK pin/blob-lines:rejected_fee_claim.rs PASS — crates/execution/src/rejected_fee_claim.rs has 554 lines at the pin — counted 554
+CHECK pin/blob-lines:fee_replay_execution_tests.rs PASS — crates/execution/src/fee_replay_execution_tests.rs has 2771 lines at the pin — counted 2771
+CHECK pin/blob-lines:tx_hashing.rs PASS — crates/execution/src/tx_hashing.rs has 58 lines at the pin — counted 58
+CHECK pin/blob-lines:lib.rs PASS — crates/crypto_provider/src/lib.rs has 611 lines at the pin — counted 611
+CHECK pin/blob-lines:transactions_mempool_receipts.rs PASS — crates/types/src/transactions_mempool_receipts.rs has 6358 lines at the pin — counted 6358
+CHECK pin/blob-lines:rpc_cli.rs PASS — crates/node/src/rpc_cli.rs has 6866 lines at the pin — counted 6866
+CHECK pin/blob-lines:validator_loop.rs PASS — crates/node/src/validator_loop.rs has 3190 lines at the pin — counted 3190
+CHECK pin/blob-lines:rpc_serve_runtime.rs PASS — crates/node/src/rpc_serve_runtime.rs has 432 lines at the pin — counted 432
+CHECK pin/blob-lines:private_action_admission.rs PASS — crates/node/src/private_action_admission.rs has 1539 lines at the pin — counted 1539
+
+CHECK caps/total-1024 PASS — MAX_MEMPOOL_PENDING_TRANSACTIONS = 1024 at :12
+CHECK caps/per-sender-64 PASS — MAX_MEMPOOL_PENDING_PER_SENDER = 64 at :13
+CHECK caps/json-128kib PASS — MAX_SIGNED_TRANSFER_JSON_BYTES = 128 * 1024 at :15
+
+CHECK refuse/def PASS — enforce_mempool_admission_limits defined at :2400
+CHECK refuse/mempool_full PASS — "mempool_full" refusal string at :2422 — found at 2422
+CHECK refuse/mempool_sender_in_pending_atomic_swap PASS — "mempool_sender_in_pending_atomic_swap" refusal string at :2432 — found at 2432
+CHECK refuse/mempool_sender_pending_limit PASS — "mempool_sender_pending_limit" refusal string at :2440 — found at 2440
+CHECK refuse/order PASS — refusal order is total -> atomic-swap -> per-sender — relative lines [8, 18, 26]
+CHECK refuse/call-sites PASS — 9 enforce_mempool_admission_limits call sites — found [58, 228, 390, 570, 743, 846, 918, 1099, 1170]
+
+CHECK count/fn PASS — mempool_pending_count_for_sender defined at :1250
+CHECK count/eight-families PASS — per-sender count sums all eight families — found 8/8: ['pending', 'pending_payment_v2', 'pending_asset_transactions', 'pending_atomic_swaps', 'pending_fastlane_primary', 'pending_escrow_transactions', 'pending_nft_transactions', 'pending_offer_transactions']
+CHECK count/test-offer-quota PASS — offer_sender_quota_is_enforced_at_admission test exists
+CHECK count/test-offers-share-quota PASS — offers_share_the_sender_quota_with_transfers test exists
+
+CHECK admit/submit-transfer PASS — submit_transfer_to_mempool at :46
+CHECK admit/fee-after-pending-comment PASS — fee-after-pending comment at :60-62
+CHECK admit/submit-signed-transfer PASS — submit_signed_transfer_to_mempool at :85
+CHECK admit/submit-payment-v2 PASS — submit_signed_payment_v2_json_to_mempool at :106
+CHECK admit/fn PASS — admit_signed_transfer_to_mempool at :205
+CHECK admit/step-envelope PASS — admission path contains envelope validate() first — relative line 6
+CHECK admit/step-destination-address PASS — admission path contains destination-address check — relative line 8
+CHECK admit/step-chain-domain PASS — admission path contains chain-domain check — relative line 17
+CHECK admit/step-admission PASS — admission path contains admission limits — relative line 24
+CHECK admit/step-duplicate PASS — admission path contains duplicate tx_id refusal — relative line 29
+CHECK admit/step-duplicate PASS — admission path contains duplicate sender-sequence refusal — relative line 36
+CHECK admit/step-dry-run PASS — admission path contains dry-run execution — relative line 51
+CHECK admit/step-order PASS — admission steps appear in the Rust order — relative lines [6, 8, 17, 24, 29, 36, 51]
+CHECK admit/json-caps PASS — 8 JSON size-cap checks at the submit sites — found [95, 109, 123, 137, 153, 167, 697, 802]
+
+CHECK fee/const-137 PASS — MIN_TRANSFER_FEE at entrypoints.rs:137
+CHECK fee/const-138 PASS — TRANSFER_FEE_BYTE_QUANTUM at entrypoints.rs:138
+CHECK fee/const-139 PASS — TRANSFER_FEE_PER_QUANTUM at entrypoints.rs:139
+CHECK fee/const-140 PASS — ACCOUNT_RESERVE at entrypoints.rs:140
+CHECK fee/const-141 PASS — TRANSFER_ACCOUNT_CREATION_FEE at entrypoints.rs:141
+CHECK fee/fn-9 PASS — pub fn transfer_weight_bytes( at :9
+CHECK fee/fn-19 PASS — pub fn minimum_transfer_fee( at :19
+CHECK fee/fn-27 PASS — pub fn transfer_state_expansion_fee( at :27
+CHECK fee/fn-37 PASS — pub fn minimum_transfer_fee_for_ledger( at :37
+CHECK fee/fn-41 PASS — pub fn payment_v2_weight_bytes( at :41
+CHECK fee/fn-45 PASS — pub fn minimum_payment_v2_fee( at :45
+CHECK fee/fn-63 PASS — pub fn minimum_payment_v2_fee_for_ledger( at :63
+CHECK fee/key-sig-hex-10522 PASS — ML-DSA-65 key+signature hex adds 10,522 bytes — 3904 + 6618 = 10522
+CHECK fee/guide-10522 PASS — exchange guide states the 10,522-byte figure
+CHECK fee/guide-22-atoms PASS — exchange guide states the 22-atom typical cost
+CHECK fee/recomputed-22 PASS — formula recomputes the 22-atom typical fee — signing 339 B, weight 10870 B, fee 22
+CHECK fee/robust-range PASS — fee is 22 atoms for signing payloads of 233-733 bytes — fee(233)=22, fee(733)=22
+CHECK fee/new-account-32 PASS — new-recipient transfer costs 32 atoms
+CHECK fee/fill-cost PASS — filling the 1,024 queue costs 22,528 atoms (0.022528 PFT) — 22528 atoms = 0.022528 PFT
+
+CHECK absent/fee-escalation PASS — no fee-escalation mechanism in the tree (0 hits) — 0 hits
+CHECK absent/eviction PASS — no eviction in the mempool files (0 hits) — 0 hits
+CHECK absent/mempool-full-3 PASS — mempool_full appears exactly 3 times in the tree — 3 hits: crates/node/src/mempool_proposals.rs:2411, crates/node/src/mempool_proposals.rs:2422, crates/node/src/tests/external_lane_export_tests.rs:1088
+CHECK absent/queue-full-1 PASS — queue_full appears exactly once (private-action queue) — 1 hits: [('crates/node/src/private_action_admission.rs', 958, '        return Err(refused("private_action_queue_full", "pending byte limit"));')]
+CHECK absent/malleability-check PASS — no malleability check: single hit is a test name — 1 hits: [('crates/types/src/atomic_swap_type_tests.rs', 92, 'fn atomic_swap_validation_rejects_structural_malleability() {')]
+
+CHECK batch/payload-1mib PASS — MAX_BATCH_PAYLOAD_BYTES = 1 MiB at lib.rs:10
+CHECK batch/tx-1024 PASS — MAX_BATCH_TRANSACTIONS = 1024 at lib.rs:11
+CHECK batch/cap-checks-16 PASS — 16 batch cap checks (count then payload per family) — count [401, 551, 651, 723, 802, 880, 939, 991], payload [495, 591, 679, 755, 838, 904, 959, 1008]
+CHECK batch/builder-54 PASS — pub fn build_transaction_batch( at :54
+CHECK batch/builder-63 PASS — pub fn build_mixed_transaction_batch( at :63
+CHECK batch/builder-80 PASS — pub fn build_mixed_transaction_batch_with_assets( at :80
+CHECK batch/builder-104 PASS — pub fn build_mixed_transaction_batch_with_escrows( at :104
+CHECK batch/builder-136 PASS — pub fn build_mixed_transaction_batch_with_nfts( at :136
+CHECK batch/builder-172 PASS — pub fn build_mixed_transaction_batch_with_offers( at :172
+CHECK batch/builder-213 PASS — pub fn build_mixed_transaction_batch_with_atomic_swaps( at :213
+CHECK batch/builder-261 PASS — pub fn build_heartbeat_batch( at :261
+CHECK batch/node-create PASS — create_mempool_batch at :3290
+CHECK batch/node-create-max-bytes PASS — create_mempool_batch_with_max_bytes at :3294
+CHECK batch/node-retaining PASS — create_mempool_batch_with_max_bytes_retaining_pending at :3301
+CHECK batch/node-inner PASS — create_mempool_batch_with_max_bytes_inner at :3308
+CHECK batch/compact-cap PASS — compact payload cap enforced in exceeds_batch_byte_caps
+CHECK batch/compact-test-110 PASS — tree test: 110 real signed transfers are ~1.21 MiB compact JSON
+CHECK batch/compact-derived PASS — tree comment derives ~11,534 bytes/transfer, ~90 per 1 MiB batch (range 90-91) — 11534 bytes/transfer (range 11487-11582); 90 per batch (range 90-91)
+
+CHECK sig/execute-payment-v2 PASS — execute_payment_v2 at :509
+CHECK sig/checked-538 PASS — execute_payment_v2_checked at :538
+CHECK sig/verify-664 PASS — signature verify at :664
+CHECK sig/algorithm-pinned PASS — payment_v2 algorithm pinned to ML-DSA-65
+CHECK sig/transfer-verify-353 PASS — transfer path verify_signature at :353
+CHECK sig/strict-sequence PASS — strict sequence: expected = sequence + 1, else bad_sequence
+CHECK sig/context PASS — TX_SIGNATURE_CONTEXT = b"postfiat-l1-v2/tx/v1" at :28
+CHECK sig/registry PASS — ML-DSA-87 / SLH-DSA-256s registry present at :17-20
+CHECK sig/fixed-length-arrays PASS — wrong-length key/signature returns false (fixed arrays)
+CHECK sig/preimage-includes-signature PASS — tx_id preimage includes the signature (tx_hashing.rs:1-12)
+CHECK sig/preimage-fns PASS — tx_id_preimage_bytes defined for every family — found 6: [250, 4698, 4901, 5166, 5464, 5719]
+CHECK sig/has-sender-sequence PASS — has_sender_sequence at :6115
+CHECK sig/dup-txid-check PASS — duplicate tx_id refusal at :231-237
+CHECK sig/dup-seq-check PASS — duplicate sender-sequence refusal at :238-246
+
+CHECK rfc/file-554-lines PASS — rejected_fee_claim.rs is 554 lines — counted 554
+CHECK rfc/activation-height PASS — header gates on rejected_tx_fee_activation_height
+CHECK rfc/five-conditions PASS — header lists the five claim conditions
+CHECK rfc/excluded-6 PASS — FEE_CLAIM_EXCLUDED_REJECTION_CODES lists 6 codes — found ['swap_expired', 'atomic_swap_paused', 'atomic_swap_not_active', 'account_set_not_active', 'issued_payment_v2_not_active', 'yolo_target_inactive']
+CHECK rfc/wiring-539 PASS — rejected-fee activation wired at execution_actions.rs:539
+CHECK rfc/wiring-2774 PASS — rejected-fee activation wired at execution_actions.rs:2774
+CHECK rfc/wiring-3075 PASS — rejected-fee activation wired at execution_actions.rs:3075
+CHECK rfc/activation-unverified PASS — no claim is made that the activation height is set live — recorded as UNVERIFIED in the claim index
+
+CHECK ret/retaining-batch PASS — create_mempool_batch_with_max_bytes_retaining_pending at :3301
+CHECK ret/is-tx-committed PASS — is_tx_committed at :3065
+CHECK ret/prune PASS — prune_unexecutable_mempool_entries at :3106
+CHECK ret/reconcile PASS — reconcile_terminal_mempool_entries at :1755
+CHECK ret/reconcile-doc PASS — reconcile doc: consensus commit is authoritative
+CHECK ret/carryover-comment PASS — carryover refresh comment at validator_loop.rs:1780-1781
+CHECK ret/prune-scheduled PASS — prune runs on every height change (:1763) and at finalization (:2474) — scheduled call sites: [1763, 2474]
+CHECK ret/prune-count-event PASS — the height event carries the pruned count (:1767)
+CHECK ret/leader-refreshed-event PASS — leader_tx_refreshed event emitted at :1805
+CHECK ret/test-retaining-batch PASS — #434 retaining-batch test exists at :5757
+
+CHECK rate/per-peer-16 PASS — DEFAULT_RPC_MEMPOOL_SUBMIT_PER_PEER = 16 at :340
+CHECK rate/total-64 PASS — DEFAULT_RPC_MEMPOOL_SUBMIT_TOTAL = 64 at :341
+CHECK rate/window-60 PASS — RPC_SERVE_RATE_LIMIT_WINDOW = 60 s at :374
+CHECK rate/global-error PASS — global rate-limit error rpc_mempool_submit_global_rate_limited
+CHECK rate/peer-error PASS — per-peer rate-limit error rpc_mempool_submit_rate_limited
+CHECK rate/global-before-peer PASS — global check runs before the per-peer check — global at relative 4, peer at relative 13
+CHECK rate/peer-keyed-by-ip PASS — peer buckets keyed by IP: build_context(peer_addr.ip().to_string()) at rpc_serve_runtime.rs:284
+CHECK rate/attempt-counting PASS — timestamps pushed before the refusal decision (:2481, :2484)
+CHECK rate/sliding-window PASS — each timestamp expires individually when age > 60 s (:2500, :2509)
+CHECK rate/writes-disabled-default PASS — writes disabled unless --allow-mempool-submit
+
+CHECK fre/lines-2771 PASS — file is 2,771 lines — counted 2771
+CHECK fre/tests-37 PASS — 37 #[test] fns — counted 37
+CHECK fre/groups PASS — groups reconcile to 37 (7/6/2/1/1/16/1/1/2) — counted {'offer': 7, 'transfer': 6, 'scheme': 2, 'nav': 1, 'legacy': 1, 'vault_bridge': 16, 'h94': 1, 'rotated_route': 1, 'exit_review': 2}
+CHECK fre/replay-named-1 PASS — exactly one test name mentions replay — found ['vault_bridge_stage1_deposit_id_replay_rejected']
+CHECK fre/replay-test-line PASS — the replay test sits at :1865
+
+CHECK state/fn PASS — enforce_mempool_state_limits defined at :2449
+CHECK state/eight-families PASS — state-limits check covers all eight families — found 8/8: ['pending', 'pending_payment_v2', 'pending_asset_transactions', 'pending_atomic_swaps', 'pending_fastlane_primary', 'pending_escrow_transactions', 'pending_nft_transactions', 'pending_offer_transactions']
+CHECK state/shared-map PASS — one shared by_sender map across families
+CHECK state/post-hoc PASS — post-hoc invariant: total uses > (not >=) the cap
+CHECK state/callers PASS — state-limits check called at batch creation and after admission — callers [1826, 3338, 4859, 4869, 4883]
+
+CHECK swap/admit-689 PASS — admit_signed_atomic_swap_to_mempool at :689
+CHECK swap/validate-first PASS — admission starts with signed.validate()
+CHECK swap/both-owners-blocked PASS — admission refuses when either leg owner has pending txs
+CHECK swap/dry-run PASS — admission dry-runs via verify_mempool_state at :769
+CHECK swap/validate-structural-only PASS — SignedAtomicSwapTransaction::validate checks owner/algorithm match only
+CHECK swap/auth-structural-only PASS — AtomicSwapAuthorization::validate is structural (address + hex length)
+CHECK swap/prepare-owner PASS — prepare_atomic_swap_owner at :1553
+CHECK swap/sig-verified PASS — execution verifies each leg signature (ml_dsa_65_verify)
+CHECK swap/key-derives-owner PASS — execution requires the key to derive the leg owner
+CHECK swap/strict-seq PASS — execution enforces strict leg sequence
+CHECK swap/execute-fn PASS — execute_atomic_swap_transaction_with_compatibility at :1323
+
+CHECK fair/sort-fn PASS — sort_mempool_families_by_sender_sequence at :3015
+CHECK fair/sort-per-sender-only PASS — sort only reorders entries of the SAME sender by sequence
+CHECK fair/family-order PASS — batch creation walks families in fixed execution order
+CHECK fair/deferred-senders PASS — deferred_senders exists (sequence deferral, not fair-share)
+CHECK fair/no-reservation PASS — no per-sender reservation / fair-share / priority rule (0 hits) — 0 hits
+CHECK fair/no-fee-ordering PASS — batch selection never sorts or orders by fee
+
+CHECK sim/single-sender-64 PASS — single sender admitted 64, 65th refused sender limit — accepted 64, last mempool_sender_pending_limit
+CHECK sim/burst-fill-1024 PASS — 16 senders x 64 fill the 1,024 queue exactly — total 1024
+CHECK sim/burst-1025-refused PASS — 1,025th tx refused mempool_full at 100x the fee — code mempool_full
+CHECK sim/burst-any-fee-refused PASS — 1,025th tx refused mempool_full at the minimum fee too
+CHECK sim/batch-byte-cap-binds PASS — a 1,024-tx batch selects ~90 (1 MiB byte cap binds first) — selected 90, remaining 934
+CHECK sim/drain-takes-12-blocks PASS — draining a full 1,024 queue takes 12 batches — 12 batches
+CHECK sim/admission-resumes PASS — admissions resume after the queue drains
+CHECK sim/refill-sustains-lockout PASS — refilling the 90 freed slots (1,980 atoms) returns the queue to 1,024 — total 1024
+CHECK sim/refill-1025th-refused PASS — after the refill the next admission is refused mempool_full again — code mempool_full
+CHECK sim/retaining-batch PASS — retaining batch selects 64 and leaves 64 pending — selected 64, pending 128
+CHECK sim/retaining-order PASS — retaining batch takes the earliest entries first
+CHECK sim/replay-exact-dup PASS — exact duplicate tx_id refused — code already_pending
+CHECK sim/replay-resigned PASS — re-signed copy passes tx_id check, sequence check refuses — code already_pending_sequence
+CHECK sim/replay-old-sequence PASS — replayed old sequence refused (bad_sequence) — code bad_sequence
+CHECK sim/wrong-chain PASS — wrong chain/genesis/protocol refused
+CHECK sim/fee-too-low PASS — fee below the minimum refused
+CHECK sim/below-reserve PASS — sender below reserve after the fee refused — code below_reserve
+CHECK sim/swap-blocks-sender PASS — a pending swap blocks the leg owner entirely — code mempool_sender_in_pending_atomic_swap
+CHECK sim/swap-blocks-other-leg PASS — a pending swap blocks the other leg owner too
+CHECK sim/prune PASS — prune drops the committed + stale-sequence entries — dropped 2
+CHECK sim/prune-admits-next PASS — after pruning the stale sequence, the next sequence admits
+CHECK sim/reconcile PASS — terminal reconciliation removes the committed tx_id
+CHECK sim/no-eviction PASS — no eviction event ever fires in any simulation — evictions: 0 in all five simulators
+CHECK sim/rate-per-peer PASS — 17th submit from one peer in a window is rate-limited — accepted 16, last rpc_mempool_submit_rate_limited
+CHECK sim/rate-attempt-counting PASS — refused attempts still consume total slots (timestamps pushed before the decision) — total timestamps after 20 attempts: 20
+CHECK sim/rate-global PASS — 65th submit overall in a window is globally rate-limited — accepted 64 of 72 attempts, last rpc_mempool_submit_global_rate_limited
+CHECK sim/rate-rollover PASS — window rollover resets the counters
+
+CHECK live/edge-reachable PASS — public read edge answers healthz (or recorded as down) — reachable
+CHECK live/mempool-status PASS — mempool_status answered (pending list recorded) — mempool empty at probe time: True
+CHECK live/submit-gated PASS — submit method gated with 403 method_not_served_by_profile
+
+RESULT: all 184 checks PASSED (0 skipped)

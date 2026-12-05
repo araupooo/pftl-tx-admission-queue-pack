@@ -1,0 +1,55 @@
+=== txq harness self-tests ===
+  PASS fee(0 bytes) is the 1-atom minimum
+  PASS fee(512 bytes) is 1 atom
+  PASS fee(513 bytes) is 2 atoms
+  PASS fee(1024 bytes) is 2 atoms
+  PASS fee(10872 bytes) is 22 atoms (typical transfer)
+  PASS fee(11264 bytes) is 22 atoms (upper edge)
+  PASS fee(11265 bytes) is 23 atoms (just over)
+  PASS weight sums signing + algorithm + key hex + sig hex
+  PASS key+sig hex is 10,522 bytes
+  PASS representative signing payload is in the 22-atom band — len 339
+  PASS representative fee recomputes to 22 atoms
+  PASS fill cost is 22,528 atoms
+  PASS fill cost is 0.022528 PFT
+  PASS sim admits a valid transfer
+  PASS sim refuses a duplicate sender sequence
+  PASS sim refuses a duplicate tx_id
+  PASS sim refuses a fee below the minimum
+  PASS sim refuses a wrong chain domain
+  PASS sim admits the next sequence after refusals
+  PASS sim refuses a duplicate sequence even with a fresh tx_id
+  PASS sim refuses a sequence at/below the account sequence
+  PASS sim refuses a sequence gap (dry run rejects)
+  PASS sim counts per-sender across families
+  PASS sim caps one sender at 64
+  PASS sim 65th from one sender is sender-limit refused
+  PASS sim fills to exactly 1,024
+  PASS sim total cap beats a 100x fee (mempool_full first)
+  PASS sim never evicts
+  PASS sim admits a swap
+  PASS sim blocks the other leg owner too
+  PASS sim admits an unrelated sender during a swap
+  PASS sim batch selects 90 (byte cap, not 1,024) — selected 90
+  PASS sim batch leaves 934 pending
+  PASS sim retaining batch keeps the rest pending
+  PASS sim prune drops committed + stale entries
+  PASS sim reconcile drops the committed tx_id
+  PASS rate limiter admits 16 per peer
+  PASS rate limiter refuses the 17th from one peer
+  PASS rate limiter counts refused attempts toward the total — total 18
+  PASS rate limiter caps the window total at 64 — total 72, admitted 64
+  PASS rate limiter refuses the 65th overall globally
+  PASS rate limiter does not slide at age exactly 60 s
+  PASS rate limiter resets once timestamps age past 60 s
+  PASS find_line returns the first match (1-based)
+  PASS find_line returns None when absent
+  PASS find_all_lines lists every match
+  PASS count_occurrences counts regex matches per line
+  PASS grep_tree finds evict with file + line
+  PASS grep_tree absence pattern finds nothing clean
+  PASS read_head_sha missing .git -> None
+  PASS read_head_sha detached HEAD
+  PASS read_head_sha branch ref (loose)
+
+RESULT: all 52 self-tests PASSED

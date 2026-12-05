@@ -1,0 +1,69 @@
+=== clean_reproduce.sh: fresh-temp-copy reproducibility proof ===
+pack: . (relative path; absolute paths are never printed)
+temp copy: <mktemp dir>/pack
+
+--- 1. copy pack to temp dir (COMMITTED snapshot) ---
+With a .git present the copy comes from git archive HEAD,
+never from the working tree (see the header note): the
+workflow runs the pipeline in place first, so the working
+tree may already hold fresh outputs. Without .git the
+working tree IS the snapshot, so cp -r is correct.
+copied (no .git; working tree is the snapshot)
+
+--- 1b. verify the COMMITTED manifests before any regeneration ---
+The copied manifests must match the copied files as committed;
+a mismatch here means the committed state itself is inconsistent,
+and no regeneration may paper over it.
+committed manifests verify (before regeneration)
+--- 1c. check the COMMITTED narrative and claim pointers ---
+Reports must match the COMMITTED outputs (the snapshot), and
+every claim-index output pointer must resolve. Checked here,
+before regeneration; the pipeline's own run_all.sh checks
+the regenerated pair again in phase 3.
+committed claim-index pointers resolve
+committed narrative matches committed outputs
+
+--- 1d. verify the pinned source: HEAD == pin, 8348b9a ancestor ---
+Read-only git verification (rev-parse + merge-base
+--is-ancestor) against the pinned checkout the pipeline
+reads; the harness itself never runs git.
+HEAD == pin bdf79d75
+8348b9a (#434) is an ancestor of the pin
+
+--- 2. wipe generated outputs in the temp copy ---
+wiped outputs/*, SHA256SUMS, MANIFESTS.md
+
+--- 3. re-run the whole pipeline in the temp copy ---
+run_all.sh in temp copy: exit 0
+
+--- 4. byte-compare DETERMINISTIC regenerated files ---
+(Every generated file here is deterministic: no wall clocks,
+no randomness, no absolute paths. All of them are compared.)
+IDENTICAL outputs/results.json
+  SHA-256: 439a1ce3ba02f52d67a5f092058ccb3ce1df0106a49b2ecd66fff2f4bcaef93b
+IDENTICAL outputs/inventory.txt
+  SHA-256: 9492680742d0b849820bb311df37a01b7f19a22e4862bc501367718cedbd517d
+IDENTICAL outputs/provenance.json
+  SHA-256: e0279f6cc7fc7faafbf5fa5787111ffc74418472e6de59af893acffb730ca092
+IDENTICAL outputs/selftest.log
+  SHA-256: 4e13aa71254f33a7f840b16dcc0de8851948360e6abee86b7b70a176ff655736
+IDENTICAL outputs/audit.log
+  SHA-256: f82f68b702d99916ccef8a515b4bec48f62927670817d2917aa96bb6d37b0098
+
+--- 4b. RESULT lines in the regenerated logs ---
+regenerated logs contain the passing RESULT lines
+
+--- 5. regenerate the manifests in the temp copy and diff ---
+(The snapshot manifest is NOT diffed: fresh transcripts
+legitimately change its hashes. Only the deterministic
+manifests are byte-compared.)
+IDENTICAL SHA256SUMS (root manifest)
+IDENTICAL outputs/SHA256SUMS (per-outputs manifest)
+
+--- 6. manifest check WITH a .git present (carry-forward fix) ---
+temp copy is now a git checkout (.git present, committed)
+IDENTICAL SHA256SUMS with .git present (no .git entries leaked)
+no .git paths in regenerated manifest
+verify_digests.sh passes in the git checkout
+
+=== clean_reproduce.sh: REPRODUCIBLE — deterministic outputs byte-identical ===

@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PFTL Transaction-Admission and Queue DoS Evidence Pack</title>
+<style>
+body { font-family: system-ui, sans-serif; max-width: 860px; margin: 2em auto; padding: 0 1em; line-height: 1.5; }
+h1 { font-size: 1.6em; } h2 { font-size: 1.2em; margin-top: 1.5em; }
+table { border-collapse: collapse; margin: 1em 0; }
+td, th { border: 1px solid #ccc; padding: 0.3em 0.6em; text-align: right; }
+td:first-child, th:first-child { text-align: left; }
+.warn { background: #fff8e1; border-left: 4px solid #f9a825; padding: 0.6em 1em; }
+code { background: #f2f2f2; padding: 0 0.3em; }
+</style>
+</head>
+<body>
+<h1>PFTL Transaction-Admission and Queue DoS Evidence Pack</h1>
+<p>Can a low-cost burst lock honest senders out of the PFTL mempool — and
+what stops it?
+<strong>Every finding below is located in the pinned source
+(postfiatl1v2 @ bdf79d75) by a reproducible, deterministic,
+stdlib-only harness.</strong> All 184 harness checks PASSED
+(0 failed, 0 skipped); all 52 audit self-tests PASSED; all 8
+mutation tests DETECTED. Method: the harness statically inspects the
+pinned source (it does not execute the chain's Rust/JS) and simulates
+the admission, burst, replay, queue-full, and rate-limit behaviour in
+pure Python mirroring the pinned Rust logic, so the absence results
+below are measured greps over the pinned tree, not deployed-behavior
+claims.</p>
+
+<div class="warn"><strong>Headline finding: no fee-based queue priority +
+hard refuse at 1,024 means a low-cost burst deterministically locks honest
+senders out.</strong> 16 senders × 64 at the minimum fee fill the queue
+for 22,528 atoms (0.022528 PFT); the 1,025th admission is refused
+<code>mempool_full</code> at 100× the minimum fee. There is no eviction,
+and the 1 MiB batch byte cap binds first (~90 transfers per block), so a
+full queue takes ~12 blocks to drain — but drainage is progressive, and
+the freed slots refill for 1,980 atoms per block. The pack's R1 is to add
+fee-prioritised admission or a per-sender queue reservation.</div>
+
+<h2>Findings</h2>
+<ul>
+<li>Admission caps are 1,024 pending total and 64 per sender; a typical
+transfer costs 22 atoms (32 to a new account); filling the whole queue
+costs 22,528 atoms (0.022528 PFT).</li>
+<li>0 fee-escalation hits, 0 eviction hits, 3 mempool_full hits, 1
+queue_full hit, 1 malleability hit.</li>
+<li>Batch caps are 1 MiB payload and 1,024 transactions; the byte cap binds
+first at 90 transfers per block, so a full queue takes 12 blocks to
+drain.</li>
+<li>The tx_id preimage includes the signature, so a re-signed copy gets a
+new tx_id and the duplicate-tx_id check does not catch it; the backstop is
+the duplicate-sender-sequence check + strict sequence at execution. No
+malleability check exists in the tree (the single hit is a test name).</li>
+<li>The three open questions are resolved from the tree: a third party
+cannot place a victim into a pending atomic-swap leg without the victim's
+signature; <code>enforce_mempool_state_limits</code> covers all eight
+families; no per-sender reservation or fair-share exists in batch
+creation.</li>
+<li>The live leg is read-only probes only; the current probe record is in
+<code>outputs/live_probe.json</code> (transcript in
+<code>reports/live-probe.md</code>).</li>
+<li>3 UNTESTABLE claims (C54, C55, C56): whether the rejected-fee
+activation height is set on the running devnet, whether the
+<code>ml-dsa</code> crate's verifier accepts more than one valid signature
+encoding, and live queue-full / burst / replay behaviour are not
+verifiable from the pinned tree.</li>
+</ul>
+
+<h2>Contents</h2>
+<ul>
+<li><code>reports/research-report.md</code> — the research-first
+report: admission caps, the fee formula, eviction absence, batch caps,
+signature/replay rules, retention (#434), rate limits, the
+<code>fee_replay_execution_tests.rs</code> inventory, the three resolved
+open questions, and the unverified items — with every drifted line number
+corrected.</li>
+<li><code>audit/</code> — <code>parameters.py</code> (pin, blob SHAs,
+EXPECTED tables, the 21-file source inventory),
+<code>run_audit.py</code> (the 184-check harness),
+<code>selftest.py</code> (52 self-tests).</li>
+<li><code>outputs/</code> — <code>results.json</code>,
+<code>inventory.txt</code>, <code>provenance.json</code>,
+<code>selftest.log</code>, <code>audit.log</code> (all
+deterministic), <code>live_probe.json</code>,
+<code>run_all_console.txt</code>,
+<code>clean_reproduce.log</code>.</li>
+<li><code>reports/</code> — <code>inventory.md</code>,
+<code>gap-analysis.md</code> (8 gaps),
+<code>failure-modes.md</code> (8 failure modes),
+<code>remediation-guide.md</code> (8 severity-ranked remediations),
+<code>claim-index.md</code> (56 claims with machine-checked output
+pointers), <code>live-probe.md</code> (the read-only edge probe
+transcript).</li>
+<li><code>scripts/</code> — <code>run_all.sh</code>,
+<code>sync_narrative.py</code>, <code>check_narrative.py</code>,
+<code>check_claims.py</code>, <code>make_manifests.sh</code>,
+<code>verify_digests.sh</code>, <code>mutation_tests.py</code>,
+<code>clean_reproduce.sh</code>.</li>
+</ul>
+
+<h2>Reproduce</h2>
+<pre>bash scripts/run_all.sh          # full pipeline (needs a checkout at the pin)
+bash scripts/clean_reproduce.sh  # fresh-copy proof
+python3 scripts/mutation_tests.py
+sh scripts/verify_digests.sh</pre>
+<p>The harness reads the pinned checkout from
+<code>TXQ_SOURCE_DIR</code>, else <code>.source/postfiatl1v2</code>,
+else <code>/tmp/pftl1v2-txq</code>. Obtain the checkout first (the
+operator or CI performs the clone; <code>run_all.sh</code> never
+clones by itself). If <code>/tmp</code> is full, set
+<code>TXQ_TMPDIR</code> to a scratch directory with room before
+running <code>clean_reproduce.sh</code>.</p>
+</body>
+</html>

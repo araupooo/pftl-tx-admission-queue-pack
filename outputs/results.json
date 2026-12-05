@@ -1,0 +1,303 @@
+{
+  "absence": {
+    "evict_hits": 0,
+    "fee_escalation_hits": 0,
+    "malleability_hits": 1,
+    "mempool_full_hits": 3,
+    "mempool_full_locations": [
+      "crates/node/src/mempool_proposals.rs:2411",
+      "crates/node/src/mempool_proposals.rs:2422",
+      "crates/node/src/tests/external_lane_export_tests.rs:1088"
+    ],
+    "queue_full_hits": 1
+  },
+  "admission_path": {
+    "json_cap_lines": [
+      95,
+      109,
+      123,
+      137,
+      153,
+      167,
+      697,
+      802
+    ]
+  },
+  "atomic_swap": {
+    "answer": "No: a victim cannot be placed into a pending atomic-swap leg without the victim's signature. Admission dry-runs the swap through verify_mempool_state, and execution verifies each leg's ML-DSA-65 signature over the unsigned signing bytes, requires the public key to derive the leg owner, and enforces strict sequence. The one-swap-blocks-the-sender rule therefore needs the victim's own signature; it is a self-inflicted lockout, not a third-party DoS vector."
+  },
+  "batch": {
+    "builder_lines": [
+      54,
+      63,
+      80,
+      104,
+      136,
+      172,
+      213,
+      261
+    ],
+    "cap_check_lines": [
+      401,
+      495,
+      551,
+      591,
+      651,
+      679,
+      723,
+      755,
+      802,
+      838,
+      880,
+      904,
+      939,
+      959,
+      991,
+      1008
+    ],
+    "compact_bytes_per_transfer": 11534,
+    "compact_bytes_per_transfer_range": [
+      11487,
+      11582
+    ],
+    "transfers_per_mib_batch": 90,
+    "transfers_per_mib_batch_range": [
+      90,
+      91
+    ]
+  },
+  "caps": {
+    "max_json_bytes": 131072,
+    "max_per_sender": 64,
+    "max_total": 1024
+  },
+  "checks": {
+    "failed": 0,
+    "failed_ids": [],
+    "passed": 184,
+    "skipped": 0,
+    "skipped_ids": [],
+    "total": 184
+  },
+  "counting": {
+    "families_counted": [
+      "pending",
+      "pending_payment_v2",
+      "pending_asset_transactions",
+      "pending_atomic_swaps",
+      "pending_fastlane_primary",
+      "pending_escrow_transactions",
+      "pending_nft_transactions",
+      "pending_offer_transactions"
+    ]
+  },
+  "fairness": {
+    "answer": "No per-sender queue reservation, fair-share, or sender-priority rule exists in batch creation. Selection is fixed family order (transfers first, offers last), stored order inside a family after a per-sender sequence sort, capped by max_transactions (<=1,024) and the byte cap. deferred_senders only defers a sender whose entry failed the dry run. A single sender's 64 entries can therefore take the first 64 slots of a batch; the burst-fairness story is unchanged: whoever fills the queue first owns it until inclusion."
+  },
+  "fee": {
+    "fill_cost_atoms": 22528,
+    "fill_cost_pft": 0.022528,
+    "new_account_fee_atoms": 32,
+    "signing_bytes_len": 339,
+    "typical_fee_atoms": 22,
+    "weight_bytes": 10870
+  },
+  "fee_replay": {
+    "groups": {
+      "exit_review": 2,
+      "h94": 1,
+      "legacy": 1,
+      "nav": 1,
+      "offer": 7,
+      "rotated_route": 1,
+      "scheme": 2,
+      "transfer": 6,
+      "vault_bridge": 16
+    },
+    "replay_named": [
+      "vault_bridge_stage1_deposit_id_replay_rejected"
+    ],
+    "test_lines": [
+      2,
+      81,
+      163,
+      277,
+      375,
+      623,
+      663,
+      708,
+      780,
+      816,
+      843,
+      890,
+      917,
+      1038,
+      1098,
+      1201,
+      1546,
+      1706,
+      1738,
+      1757,
+      1775,
+      1794,
+      1818,
+      1834,
+      1852,
+      1865,
+      1884,
+      1914,
+      2017,
+      2040,
+      2084,
+      2112,
+      2164,
+      2317,
+      2529,
+      2641,
+      2674
+    ],
+    "tests": 37
+  },
+  "live": {
+    "edge_reachable": true,
+    "mempool_empty_at_probe": true,
+    "mempool_status_skipped": false,
+    "probe_count": 6,
+    "submit_gated_403": true,
+    "submit_gated_skipped": false
+  },
+  "pin": {
+    "blob_lines": {
+      "crates/crypto_provider/src/lib.rs": 611,
+      "crates/execution/src/entrypoints.rs": 2614,
+      "crates/execution/src/fee_replay_execution_tests.rs": 2771,
+      "crates/execution/src/fees_offer_planning.rs": 1244,
+      "crates/execution/src/rejected_fee_claim.rs": 554,
+      "crates/execution/src/tx_hashing.rs": 58,
+      "crates/mempool_dag/src/lib.rs": 1781,
+      "crates/node/src/lifecycle_queries.rs": 5678,
+      "crates/node/src/mempool_proposals.rs": 6123,
+      "crates/node/src/private_action_admission.rs": 1539,
+      "crates/node/src/rpc_cli.rs": 6866,
+      "crates/node/src/rpc_serve_runtime.rs": 432,
+      "crates/node/src/validator_loop.rs": 3190,
+      "crates/types/src/transactions_mempool_receipts.rs": 6358
+    },
+    "commit": "bdf79d75df66c4943afe5bf71d52dcb8e1557914",
+    "commit_short": "bdf79d75",
+    "head_verified": true,
+    "parent": "8348b9a39dbecd0bd58500c2858e5fe2008fbc43",
+    "parent_short": "8348b9a",
+    "source_files": 21,
+    "source_files_total": 21,
+    "subject": "Add the 4 December handoff on the slowdown, 35 validators and the merged compact vote (#508)"
+  },
+  "r1": {
+    "basis": "burst simulation: 16 senders x 64 at the minimum fee fill the queue for 22,528 atoms (0.022528 PFT); the 1,025th admission is refused mempool_full at 100x the minimum fee; no eviction exists; the only burst throttle is the operator-configurable 16/peer-IP + 64 total per 60 s sliding-window RPC submit limit; and the 1 MiB batch byte cap binds first (~90 transfers per block, range 90-91 derived from the tree's ~1.21 MiB comment), so a full queue drains progressively over ~12 blocks, freeing ~90 slots per block \u2014 but the freed slots refill for 1,980 atoms per block and the next admission is refused again, so the lockout is cheaply sustainable.",
+    "justification_citation": "crates/node/src/lifecycle_queries.rs:12-13, crates/node/src/mempool_proposals.rs:2422, crates/execution/src/fees_offer_planning.rs:9-39",
+    "rank": "R1",
+    "severity": "HIGH",
+    "title": "No fee-based queue priority + hard refuse at 1,024: a low-cost burst deterministically locks honest senders out"
+  },
+  "rate": {
+    "attempt_counting": true,
+    "peer_keyed_by_ip": true,
+    "per_peer": 16,
+    "sliding_window": true,
+    "total": 64,
+    "window_secs": 60
+  },
+  "refusal": {
+    "call_sites": [
+      58,
+      228,
+      390,
+      570,
+      743,
+      846,
+      918,
+      1099,
+      1170
+    ],
+    "refusal_codes": [
+      "mempool_full",
+      "mempool_sender_in_pending_atomic_swap",
+      "mempool_sender_pending_limit"
+    ],
+    "refusal_lines": [
+      2422,
+      2432,
+      2440
+    ]
+  },
+  "rejected_fee": {
+    "excluded_codes": [
+      "swap_expired",
+      "atomic_swap_paused",
+      "atomic_swap_not_active",
+      "account_set_not_active",
+      "issued_payment_v2_not_active",
+      "yolo_target_inactive"
+    ]
+  },
+  "retention": {
+    "is_tx_committed_line": 3065,
+    "prune_line": 3106,
+    "prune_scheduled_lines": [
+      1763,
+      2474
+    ],
+    "reconcile_line": 1755,
+    "retaining_batch_line": 3301
+  },
+  "signature": {
+    "preimage_fn_lines": [
+      250,
+      4698,
+      4901,
+      5166,
+      5464,
+      5719
+    ]
+  },
+  "simulation": {
+    "batch_selected_first_block": 90,
+    "burst_1025th_refusal": "mempool_full",
+    "burst_fill_cost_atoms": 22528,
+    "burst_fill_cost_pft": 0.022528,
+    "burst_fill_total": 1024,
+    "drain_blocks": 12,
+    "prune_dropped": 2,
+    "rate_per_peer_accepted": 16,
+    "rate_total_accepted": 64,
+    "reconcile_dropped": 1,
+    "refill_cost_atoms": 1980,
+    "refill_transfers": 90,
+    "replay_cases": 6,
+    "retaining_pending": 128,
+    "retaining_selected": 64,
+    "single_sender_accepted": 64,
+    "single_sender_last_refusal": "mempool_sender_pending_limit",
+    "swap_block_cases": 2
+  },
+  "state_limits": {
+    "answer": "enforce_mempool_state_limits covers all eight families with one shared per-sender map; it is a post-hoc invariant check, not an admission gate.",
+    "callers": [
+      1826,
+      3338,
+      4859,
+      4869,
+      4883
+    ],
+    "families_covered": [
+      "pending",
+      "pending_payment_v2",
+      "pending_asset_transactions",
+      "pending_atomic_swaps",
+      "pending_fastlane_primary",
+      "pending_escrow_transactions",
+      "pending_nft_transactions",
+      "pending_offer_transactions"
+    ]
+  }
+}
